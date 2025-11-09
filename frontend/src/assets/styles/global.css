@@ -1,0 +1,21 @@
+:root {
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: rgba(0, 0, 0, 0.88);
+  background-color: #f5f6f8;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+body {
+  background-color: #f5f6f8;
+}
+
+.ant-layout {
+  min-height: 100vh;
+}

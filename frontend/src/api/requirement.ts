@@ -1,0 +1,53 @@
+import client from '@/api/client';
+import { ApiResponse, PaginatedData, RequirementPriority, RequirementType } from '@/types/common';
+import { Requirement, RequirementStatus } from '@/types/requirement';
+
+export interface RequirementQuery {
+  iterationId?: number;
+  status?: RequirementStatus;
+  type?: RequirementType;
+  priority?: RequirementPriority;
+  productManagerId?: number;
+  devLeaderId?: number;
+  keyword?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface CreateRequirementRequest {
+  title: string;
+  description?: string;
+  type?: RequirementType;
+  priority?: RequirementPriority;
+  iterationId?: number;
+  creatorId?: number;
+  productManagerId?: number;
+  devLeaderId?: number;
+  testerId?: number;
+  estimatedWorkload?: number;
+  prdUrl?: string;
+  acceptanceCriteria?: string;
+  businessValue?: string;
+  technicalComplexity?: string;
+  parentId?: number;
+}
+
+export const requirementApi = {
+  list(params: RequirementQuery) {
+    return client.get<ApiResponse<PaginatedData<Requirement>>>('/requirements', {
+      params,
+    });
+  },
+  create(data: CreateRequirementRequest) {
+    return client.post<ApiResponse<Requirement>>('/requirements', data);
+  },
+  detail(id: number) {
+    return client.get<ApiResponse<Requirement>>(`/requirements/${id}`);
+  },
+  updateStatus(id: number, status: RequirementStatus, comment?: string) {
+    return client.put<ApiResponse<Requirement>>(`/requirements/${id}/status`, {
+      status,
+      comment,
+    });
+  },
+};

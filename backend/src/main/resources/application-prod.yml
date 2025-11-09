@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://rm-bp1h4z52g7og7fu03io.mysql.rds.aliyuncs.com:3306/cicd_sprint?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: stock_worker
+    password: jarvis@888
+
+# 生产环境配置
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+knife4j:
+  enable: false  # 生产环境关闭API文档
+
+logging:
+  level:
+    root: INFO
+    com.company.pm: INFO
+
