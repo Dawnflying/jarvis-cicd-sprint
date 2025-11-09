@@ -43,9 +43,24 @@ public class Requirement {
     private String priority;
     
     /**
-     * 状态
+     * 流程类型: fast_track-快速通道, standard_track-标准通道
+     */
+    private String workflowType;
+    
+    /**
+     * 状态（简化后的核心状态）
      */
     private String status;
+    
+    /**
+     * 子状态: 用于详细状态描述，如ui_designing, outline_designing等
+     */
+    private String subStatus;
+    
+    /**
+     * 是否启用自动状态流转
+     */
+    private Boolean autoTransitionEnabled;
     
     /**
      * 迭代ID
@@ -56,6 +71,11 @@ public class Requirement {
      * 创建人ID
      */
     private Long creatorId;
+    
+    /**
+     * 架构师ID
+     */
+    private Long architectId;
     
     /**
      * 产品经理ID
@@ -129,13 +149,17 @@ public class Requirement {
         if (!"draft".equals(this.status)) {
             throw new IllegalStateException("只有草稿状态的需求才能提交评审");
         }
-        this.status = "pending_review";
+        if ("fast_track".equals(this.workflowType)) {
+            this.status = "quick_review";
+        } else {
+            this.status = "reviewing";
+        }
     }
     
     /**
-     * 更新状态
+     * 更新状态（优化后的简化状态流转）
      */
-    public void updateStatus(String newStatus, Long operatorId, String comment) {
+    public void updateStatus(String newStatus, String subStatus, Long operatorId, String comment) {
         // 状态流转验证逻辑
         if (!canTransitionTo(newStatus)) {
             throw new IllegalStateException(
@@ -143,55 +167,74 @@ public class Requirement {
             );
         }
         this.status = newStatus;
+        this.subStatus = subStatus;
         this.updatedAt = LocalDateTime.now();
     }
     
     /**
-     * 检查是否可以流转到目标状态
+     * 检查是否可以流转到目标状态（优化后的简化状态流转规则）
      */
     public boolean canTransitionTo(String targetStatus) {
-        // 简化的状态流转规则，实际应该使用状态机
+        // 快速通道状态流转规则
+        if ("fast_track".equals(this.workflowType)) {
+            return canTransitionFastTrack(targetStatus);
+        }
+        
+        // 标准通道状态流转规则
+        return canTransitionStandardTrack(targetStatus);
+    }
+    
+    /**
+     * 快速通道状态流转规则
+     */
+    private boolean canTransitionFastTrack(String targetStatus) {
         switch (this.status) {
             case "draft":
-                return "pending_review".equals(targetStatus);
-            case "pending_review":
-                return "reviewing".equals(targetStatus) || "rejected".equals(targetStatus);
-            case "reviewing":
-                return "approved".equals(targetStatus) || "rejected".equals(targetStatus);
-            case "approved":
-                return "ui_designing".equals(targetStatus);
-            case "ui_designing":
-                return "ui_design_reviewing".equals(targetStatus);
-            case "ui_design_reviewing":
-                return "ui_design_approved".equals(targetStatus) || "ui_design_rejected".equals(targetStatus);
-            case "ui_design_approved":
-                return "outline_designing".equals(targetStatus);
-            case "outline_designing":
-                return "outline_design_reviewing".equals(targetStatus);
-            case "outline_design_reviewing":
-                return "outline_design_approved".equals(targetStatus) || "outline_design_rejected".equals(targetStatus);
-            case "outline_design_approved":
-                return "tech_designing".equals(targetStatus);
-            case "tech_designing":
-                return "tech_design_reviewing".equals(targetStatus);
-            case "tech_design_reviewing":
-                return "tech_design_approved".equals(targetStatus) || "tech_design_rejected".equals(targetStatus);
-            case "tech_design_approved":
-                return "developing".equals(targetStatus);
+                return "quick_review".equals(targetStatus);
+            case "quick_review":
+                return "developing".equals(targetStatus) || "rejected".equals(targetStatus);
             case "developing":
-                return "test_analyzing".equals(targetStatus);
-            case "test_analyzing":
-                return "test_analysis_reviewing".equals(targetStatus);
-            case "test_analysis_reviewing":
-                return "test_analysis_approved".equals(targetStatus) || "test_analysis_rejected".equals(targetStatus);
-            case "test_analysis_approved":
                 return "testing".equals(targetStatus);
             case "testing":
-                return "pending_release".equals(targetStatus);
+                return "pending_release".equals(targetStatus) || "developing".equals(targetStatus);
             case "pending_release":
                 return "released".equals(targetStatus);
             case "released":
                 return "closed".equals(targetStatus);
+            case "rejected":
+                return "draft".equals(targetStatus);
+            default:
+                return false;
+        }
+    }
+    
+    /**
+     * 标准通道状态流转规则（简化后）
+     */
+    private boolean canTransitionStandardTrack(String targetStatus) {
+        switch (this.status) {
+            case "draft":
+                return "reviewing".equals(targetStatus);
+            case "reviewing":
+                return "approved".equals(targetStatus) || "rejected".equals(targetStatus);
+            case "approved":
+                return "designing".equals(targetStatus);
+            case "designing":
+                return "design_reviewing".equals(targetStatus);
+            case "design_reviewing":
+                return "design_approved".equals(targetStatus) || "designing".equals(targetStatus);
+            case "design_approved":
+                return "developing".equals(targetStatus);
+            case "developing":
+                return "testing".equals(targetStatus);
+            case "testing":
+                return "pending_release".equals(targetStatus) || "developing".equals(targetStatus);
+            case "pending_release":
+                return "released".equals(targetStatus);
+            case "released":
+                return "closed".equals(targetStatus);
+            case "rejected":
+                return "draft".equals(targetStatus);
             default:
                 return false;
         }

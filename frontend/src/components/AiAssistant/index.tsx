@@ -12,15 +12,20 @@ import {
   message,
   Typography,
   Divider,
+  Badge,
 } from 'antd';
 import {
   RobotOutlined,
   SendOutlined,
   QuestionCircleOutlined,
   UserOutlined,
+  BellOutlined,
 } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 import { aiApi, AiChatResponse, CommonQuestion } from '@/api/ai';
+import { useUnreadAiMessages, useRecentAiMessages, useMarkAiMessageAsRead } from '@/hooks/useAiMessages';
 import ReactMarkdown from 'react-markdown';
+import { Link } from 'react-router-dom';
 
 const { TextArea } = Input;
 const { Text, Title } = Typography;
@@ -34,12 +39,20 @@ interface ChatMessage {
 }
 
 export const AiAssistant = () => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [commonQuestions, setCommonQuestions] = useState<CommonQuestion[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // 获取未读消息
+  const { data: unreadMessages = [], refetch: refetchUnread } = useUnreadAiMessages();
+  const { data: recentMessages = [] } = useRecentAiMessages(20);
+  const markAsReadMutation = useMarkAiMessageAsRead();
+  
+  const unreadCount = unreadMessages.length;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -53,7 +66,23 @@ export const AiAssistant = () => {
     if (open && commonQuestions.length === 0) {
       loadCommonQuestions();
     }
-  }, [open]);
+    // 打开时加载未读消息并显示
+    if (open && unreadMessages.length > 0 && messages.length === 0) {
+      // 将未读消息转换为聊天消息并显示
+      const notificationMessages: ChatMessage[] = unreadMessages.map((msg) => ({
+        id: `notification-${msg.id}`,
+        type: 'ai',
+        content: msg.content,
+        timestamp: new Date(msg.createdAt),
+      }));
+      setMessages(notificationMessages);
+      
+      // 标记消息为已读
+      unreadMessages.forEach((msg) => {
+        markAsReadMutation.mutate(msg.id);
+      });
+    }
+  }, [open, unreadMessages.length]);
 
   const loadCommonQuestions = async () => {
     try {
@@ -79,23 +108,45 @@ export const AiAssistant = () => {
     setInputValue('');
     setLoading(true);
 
-    try {
-      // 调用AI API
-      const response: AiChatResponse = await aiApi.chat({ question: questionText });
+    // 创建AI消息占位符
+    const aiMessageId = `ai-${Date.now()}`;
+    const aiMessage: ChatMessage = {
+      id: aiMessageId,
+      type: 'ai',
+      content: '',
+      timestamp: new Date(),
+    };
+    setMessages((prev) => [...prev, aiMessage]);
 
-      // 添加AI回复
-      const aiMessage: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        type: 'ai',
-        content: response.answer,
-        timestamp: new Date(response.timestamp),
-        suggestions: response.suggestions,
-      };
-      setMessages((prev) => [...prev, aiMessage]);
+    try {
+      // 使用流式API
+      await aiApi.chatStream(
+        { question: questionText },
+        (content) => {
+          // 流式更新消息内容
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === aiMessageId
+                ? { ...msg, content: msg.content + content }
+                : msg
+            )
+          );
+        },
+        (error) => {
+          message.error('AI助手暂时无法回答，请稍后再试');
+          console.error('AI chat error:', error);
+          // 移除失败的AI消息
+          setMessages((prev) => prev.filter((msg) => msg.id !== aiMessageId));
+        },
+        () => {
+          setLoading(false);
+          scrollToBottom();
+        }
+      );
     } catch (error: any) {
       message.error('AI助手暂时无法回答，请稍后再试');
       console.error('AI chat error:', error);
-    } finally {
+      setMessages((prev) => prev.filter((msg) => msg.id !== aiMessageId));
       setLoading(false);
     }
   };
@@ -108,21 +159,62 @@ export const AiAssistant = () => {
     setMessages([]);
   };
 
+  // 处理消息中的链接点击
+  const handleLinkClick = (url: string) => {
+    if (url.startsWith('/')) {
+      navigate(url);
+      setOpen(false);
+    } else {
+      window.open(url, '_blank');
+    }
+  };
+
+  // 自定义Markdown组件，支持链接点击
+  const markdownComponents = {
+    a: ({ href, children }: any) => {
+      if (href) {
+        return (
+          <a
+            href={href}
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick(href);
+            }}
+            style={{ color: '#1890ff', textDecoration: 'underline', cursor: 'pointer' }}
+          >
+            {children}
+          </a>
+        );
+      }
+      return <a href={href}>{children}</a>;
+    },
+  };
+
   return (
     <>
-      <FloatButton
-        icon={<RobotOutlined />}
-        type="primary"
-        style={{ right: 24, bottom: 24 }}
-        onClick={() => setOpen(true)}
-        tooltip="AI助手"
-      />
+      <Badge count={unreadCount} offset={[-8, 8]}>
+        <FloatButton
+          icon={<RobotOutlined />}
+          type="primary"
+          style={{ right: 24, bottom: 24 }}
+          onClick={() => {
+            setOpen(true);
+            refetchUnread();
+          }}
+          tooltip={unreadCount > 0 ? `AI助手 (${unreadCount}条新消息)` : 'AI助手'}
+        />
+      </Badge>
 
       <Modal
         title={
           <Space>
             <RobotOutlined style={{ color: '#1890ff' }} />
             <span>AI智能助手</span>
+            {unreadCount > 0 && (
+              <Badge count={unreadCount} style={{ marginLeft: 8 }}>
+                <BellOutlined style={{ color: '#ff4d4f' }} />
+              </Badge>
+            )}
           </Space>
         }
         open={open}
@@ -222,7 +314,7 @@ export const AiAssistant = () => {
                         >
                           {msg.type === 'ai' ? (
                             <div style={{ whiteSpace: 'pre-wrap' }}>
-                              <ReactMarkdown>{msg.content}</ReactMarkdown>
+                              <ReactMarkdown components={markdownComponents}>{msg.content}</ReactMarkdown>
                             </div>
                           ) : (
                             <div style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</div>

@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { requirementApi, RequirementQuery } from '@/api/requirement';
+import { requirementApi, RequirementQuery, UpdateRequirementRequest } from '@/api/requirement';
 import { PaginatedData } from '@/types/common';
 import { Requirement } from '@/types/requirement';
 
@@ -26,3 +26,18 @@ export const useRequirementDetail = (id?: number) =>
       return response.data.data;
     },
   });
+
+/**
+ * 更新需求
+ */
+export const useUpdateRequirement = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateRequirementRequest }) =>
+      requirementApi.update(id, data),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: [REQUIREMENTS_QUERY_KEY, variables.id] });
+      queryClient.invalidateQueries({ queryKey: [REQUIREMENTS_QUERY_KEY] });
+    },
+  });
+};

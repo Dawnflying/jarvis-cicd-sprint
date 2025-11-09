@@ -9,6 +9,9 @@ import RequirementListPage from '@/pages/Requirements/List';
 import RequirementDetailPage from '@/pages/Requirements/Detail';
 import ReviewListPage from '@/pages/Reviews/List';
 import ReleaseListPage from '@/pages/Release/List';
+import WorkTaskListPage from '@/pages/WorkTasks/List';
+import WorkTaskDetailPage from '@/pages/WorkTasks/Detail';
+import MyTasksPage from '@/pages/WorkTasks/MyTasks';
 import StatisticsPage from '@/pages/Statistics';
 import ProtectedRoute from '@/router/protected-route';
 
@@ -34,6 +37,9 @@ function AppRouter() {
         { path: 'requirements/:id', element: <RequirementDetailPage /> },
         { path: 'reviews', element: <ReviewListPage /> },
         { path: 'release', element: <ReleaseListPage /> },
+        { path: 'work-tasks', element: <WorkTaskListPage /> },
+        { path: 'work-tasks/:id', element: <WorkTaskDetailPage /> },
+        { path: 'my-tasks', element: <MyTasksPage /> },
         { path: 'statistics', element: <StatisticsPage /> },
         { path: '*', element: <Navigate to="/dashboard" replace /> },
       ],

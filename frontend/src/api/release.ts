@@ -40,6 +40,8 @@ export interface CreateReleasePlanRequest {
   buildNumber?: string;
 }
 
+export interface UpdateReleasePlanRequest extends CreateReleasePlanRequest {}
+
 export const releaseApi = {
   list(params: ReleaseQuery) {
     return client.get<ApiResponse<PaginatedData<ReleaseItem>>>('/release-plans', {
@@ -48,6 +50,9 @@ export const releaseApi = {
   },
   create(data: CreateReleasePlanRequest) {
     return client.post<ApiResponse<ReleaseItem>>('/release-plans', data);
+  },
+  update(id: number, data: UpdateReleasePlanRequest) {
+    return client.put<ApiResponse<ReleaseItem>>(`/release-plans/${id}`, data);
   },
   detail(id: number) {
     return client.get<ApiResponse<ReleaseItem>>(`/release-plans/${id}`);

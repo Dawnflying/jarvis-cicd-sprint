@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface RequirementRepository {
 
-    Page<Requirement> findRequirements(int page, int size, String status, String type, String priority, Long iterationId);
+    Page<Requirement> findRequirements(int page, int size, String status, String type, String priority, String workflowType, Long iterationId);
 
     Optional<Requirement> findById(Long id);
 

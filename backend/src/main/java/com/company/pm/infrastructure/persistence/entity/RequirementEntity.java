@@ -47,9 +47,24 @@ public class RequirementEntity {
     private String priority;
     
     /**
+     * 流程类型: fast_track-快速通道, standard_track-标准通道
+     */
+    private String workflowType;
+    
+    /**
      * 状态
      */
     private String status;
+    
+    /**
+     * 子状态: 用于详细状态描述，如ui_designing, outline_designing等
+     */
+    private String subStatus;
+    
+    /**
+     * 是否启用自动状态流转
+     */
+    private Boolean autoTransitionEnabled;
     
     /**
      * 迭代ID
@@ -60,6 +75,11 @@ public class RequirementEntity {
      * 创建人ID
      */
     private Long creatorId;
+    
+    /**
+     * 架构师ID
+     */
+    private Long architectId;
     
     /**
      * 产品经理ID

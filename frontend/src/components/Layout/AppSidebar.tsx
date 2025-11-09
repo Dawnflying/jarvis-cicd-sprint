@@ -6,6 +6,8 @@ import {
   AuditOutlined,
   RocketOutlined,
   BarChartOutlined,
+  CheckCircleOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -23,6 +25,8 @@ const AppSidebar = () => {
       { key: '/requirements', icon: <ProfileOutlined />, label: '需求管理' },
       { key: '/reviews', icon: <AuditOutlined />, label: '评审管理' },
       { key: '/release', icon: <RocketOutlined />, label: '发布管理' },
+      { key: '/work-tasks', icon: <CheckCircleOutlined />, label: '研发任务' },
+      { key: '/my-tasks', icon: <UserOutlined />, label: '我的任务' },
       { key: '/statistics', icon: <BarChartOutlined />, label: '数据统计' },
     ],
     [],

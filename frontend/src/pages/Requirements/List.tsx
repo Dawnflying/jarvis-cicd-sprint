@@ -24,18 +24,22 @@ import {
   FilterOutlined,
   ExportOutlined,
   SearchOutlined,
+  EditOutlined,
 } from '@ant-design/icons';
 import debounce from 'lodash.debounce';
 import { useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
+import dayjs from 'dayjs';
 
 import { useRequirementList } from '@/hooks/useRequirements';
-import { requirementApi, CreateRequirementRequest } from '@/api/requirement';
+import { requirementApi, CreateRequirementRequest, UpdateRequirementRequest } from '@/api/requirement';
 import { Requirement } from '@/types/requirement';
 import {
   REQUIREMENT_PRIORITY_OPTIONS,
   REQUIREMENT_STATUS_OPTIONS,
   REQUIREMENT_TYPE_OPTIONS,
+  WORKFLOW_TYPE_OPTIONS,
+  getRequirementStatusText,
 } from '@/utils/constants';
 import { formatDate } from '@/utils/format';
 
@@ -44,6 +48,7 @@ const RequirementListPage = () => {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({ page: 1, size: 20 });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [form] = Form.useForm();
   const { data, isLoading, refetch } = useRequirementList(filters);
@@ -51,13 +56,15 @@ const RequirementListPage = () => {
   const handleCreate = async () => {
     try {
       const values = await form.validateFields();
-      const request: CreateRequirementRequest = {
+      const request: CreateRequirementRequest | UpdateRequirementRequest = {
         title: values.title,
         description: values.description,
         type: values.type,
         priority: values.priority,
+        workflowType: values.workflowType,
         iterationId: values.iterationId,
         productManagerId: values.productManagerId,
+        architectId: values.architectId,
         devLeaderId: values.devLeaderId,
         testerId: values.testerId,
         estimatedWorkload: values.estimatedWorkload,
@@ -66,14 +73,42 @@ const RequirementListPage = () => {
         businessValue: values.businessValue,
         technicalComplexity: values.technicalComplexity,
       };
-      await requirementApi.create(request);
-      message.success('创建成功');
+      if (editingId) {
+        await requirementApi.update(editingId, request);
+        message.success('更新成功');
+      } else {
+        await requirementApi.create(request);
+        message.success('创建成功');
+      }
       setIsModalOpen(false);
       form.resetFields();
+      setEditingId(null);
       queryClient.invalidateQueries({ queryKey: ['requirements'] });
     } catch (error: any) {
-      message.error(error.response?.data?.message || error.message || '创建失败');
+      message.error(error.response?.data?.message || error.message || editingId ? '更新失败' : '创建失败');
     }
+  };
+
+  const handleEdit = (record: Requirement) => {
+    setEditingId(record.id);
+    form.setFieldsValue({
+      title: record.title,
+      description: record.description,
+      type: record.type,
+      priority: record.priority,
+      workflowType: record.workflowType || 'standard_track',
+      iterationId: record.iterationId,
+      productManagerId: record.productManagerId,
+      architectId: record.architectId,
+      devLeaderId: record.devLeaderId,
+      testerId: record.testerId,
+      estimatedWorkload: record.estimatedWorkload,
+      prdUrl: record.prdUrl,
+      acceptanceCriteria: record.acceptanceCriteria,
+      businessValue: record.businessValue,
+      technicalComplexity: record.technicalComplexity,
+    });
+    setIsModalOpen(true);
   };
 
   const handleExport = () => {
@@ -139,22 +174,50 @@ const RequirementListPage = () => {
         })),
       },
       {
+        title: '流程类型',
+        dataIndex: 'workflowType',
+        key: 'workflowType',
+        width: 100,
+        render: (value: string) => {
+          if (!value) return '-';
+          const colors: Record<string, string> = {
+            fast_track: 'red',
+            standard_track: 'blue',
+          };
+          return (
+            <Tag color={colors[value] || 'default'}>
+              {WORKFLOW_TYPE_OPTIONS[value as keyof typeof WORKFLOW_TYPE_OPTIONS]}
+            </Tag>
+          );
+        },
+        filters: Object.entries(WORKFLOW_TYPE_OPTIONS).map(([value, label]) => ({
+          text: label,
+          value,
+        })),
+      },
+      {
         title: '状态',
         dataIndex: 'status',
         key: 'status',
-        width: 120,
-        render: (value: keyof typeof REQUIREMENT_STATUS_OPTIONS) => {
+        width: 140,
+        render: (value: keyof typeof REQUIREMENT_STATUS_OPTIONS, record: Requirement) => {
           const colors: Record<string, string> = {
             draft: 'default',
-            pending_review: 'orange',
+            quick_review: 'orange',
             reviewing: 'processing',
             approved: 'success',
+            designing: 'purple',
+            design_reviewing: 'processing',
+            design_approved: 'success',
             developing: 'blue',
             testing: 'cyan',
+            pending_release: 'gold',
             released: 'green',
             closed: 'default',
+            rejected: 'red',
           };
-          return <Tag color={colors[value] || 'default'}>{REQUIREMENT_STATUS_OPTIONS[value]}</Tag>;
+          const statusText = getRequirementStatusText(value, record.subStatus);
+          return <Tag color={colors[value] || 'default'}>{statusText}</Tag>;
         },
         filters: Object.entries(REQUIREMENT_STATUS_OPTIONS).map(([value, label]) => ({
           text: label,
@@ -199,8 +262,22 @@ const RequirementListPage = () => {
         sorter: true,
         render: (value: string) => formatDate(value),
       },
+      {
+        title: '操作',
+        key: 'actions',
+        width: 150,
+        fixed: 'right',
+        render: (_, record) => (
+          <Space>
+            <Typography.Link onClick={() => navigate(`/requirements/${record.id}`)}>查看</Typography.Link>
+            <Typography.Link onClick={() => handleEdit(record)}>
+              <EditOutlined /> 编辑
+            </Typography.Link>
+          </Space>
+        ),
+      },
     ],
-    [navigate],
+    [navigate, handleEdit],
   );
 
   const handleFilterChange = (key: string, value: unknown) => {
@@ -267,6 +344,18 @@ const RequirementListPage = () => {
               <Col xs={24} sm={12} md={6}>
                 <Select
                   allowClear
+                  placeholder="选择流程类型"
+                  style={{ width: '100%' }}
+                  options={Object.entries(WORKFLOW_TYPE_OPTIONS).map(([value, label]) => ({
+                    label,
+                    value,
+                  }))}
+                  onChange={(value) => handleFilterChange('workflowType', value)}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
                   placeholder="选择类型"
                   style={{ width: '100%' }}
                   options={Object.entries(REQUIREMENT_TYPE_OPTIONS).map(([value, label]) => ({
@@ -329,15 +418,16 @@ const RequirementListPage = () => {
       </Card>
 
       <Modal
-        title="新建需求"
+        title={editingId ? '编辑需求' : '新建需求'}
         open={isModalOpen}
         onOk={handleCreate}
         onCancel={() => {
           setIsModalOpen(false);
           form.resetFields();
+          setEditingId(null);
         }}
         width={700}
-        okText="创建"
+        okText={editingId ? '更新' : '创建'}
         cancelText="取消"
       >
         <Form form={form} layout="vertical">
@@ -385,6 +475,24 @@ const RequirementListPage = () => {
               </Form.Item>
             </Col>
           </Row>
+
+          <Form.Item name="workflowType" label="流程类型" tooltip="快速通道适用于小功能、热修复、紧急需求；标准通道适用于主功能、复杂需求">
+            <Select
+              placeholder="请选择流程类型（留空将根据类型和优先级自动判断）"
+              allowClear
+              options={Object.entries(WORKFLOW_TYPE_OPTIONS).map(([value, label]) => ({
+                label,
+                value,
+              }))}
+            />
+          </Form.Item>
+
+          <Form.Item name="architectId" label="架构师" tooltip="指定需求的架构师">
+            <InputNumber
+              style={{ width: '100%' }}
+              placeholder="请输入架构师ID（后续可改为用户选择器）"
+            />
+          </Form.Item>
 
           <Form.Item name="estimatedWorkload" label="预估工作量（人天）">
             <InputNumber

@@ -1,18 +1,18 @@
 spring:
   application:
     name: pm-system
-  
+
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${DB_HOST:rm-bp1h4z52g7og7fu03io.mysql.rds.aliyuncs.com}:${DB_PORT:3306}/${DB_NAME:cicd_sprint}?useUnicode=true&characterEncoding=utf8&useSSL=true&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: ${DB_USER:stock_worker}
     password: ${DB_PASSWORD:jarvis@888}
-  
+
   data:
     redis:
       host: localhost
       port: 6379
-      password: 
+      password:
       database: 0
       timeout: 3000ms
       lettuce:
@@ -20,7 +20,7 @@ spring:
           max-active: 8
           max-idle: 8
           min-idle: 0
-  
+
   jackson:
     time-zone: Asia/Shanghai
     date-format: yyyy-MM-dd HH:mm:ss
@@ -63,11 +63,20 @@ jwt:
   expiration: 86400000 # 24小时，单位：毫秒
   refresh-expiration: 604800000 # 7天
 
+# DeepSeek AI配置
+deepseek:
+  api-key: sk-28422c75bf01487d8d9c615e20f072cb
+  api-url: https://api.deepseek.com/v1/chat/completions
+  model: deepseek-chat
+  temperature: 0.7
+  max-tokens: 2000
+  stream: true
+
 # 应用配置
 app:
   name: 研发项目管理工具
   version: 1.0.0
-  
+
 # 日志配置
 logging:
   level:

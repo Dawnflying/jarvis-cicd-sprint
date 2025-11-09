@@ -23,10 +23,10 @@ public class MybatisRequirementRepository implements RequirementRepository {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
-    public Page<Requirement> findRequirements(int page, int size, String status, String type, String priority, Long iterationId) {
+    public Page<Requirement> findRequirements(int page, int size, String status, String type, String priority, String workflowType, Long iterationId) {
         Page<RequirementEntity> entityPage = requirementMapper.selectPage(
             new Page<>(page, size),
-            buildQuery(status, type, priority, iterationId)
+            buildQuery(status, type, priority, workflowType, iterationId)
         );
         Page<Requirement> domainPage = new Page<>(entityPage.getCurrent(), entityPage.getSize(), entityPage.getTotal());
         domainPage.setRecords(entityPage.getRecords().stream().map(this::toDomain).toList());
@@ -38,7 +38,7 @@ public class MybatisRequirementRepository implements RequirementRepository {
         return Optional.ofNullable(requirementMapper.selectById(id)).map(this::toDomain);
     }
 
-    private LambdaQueryWrapper<RequirementEntity> buildQuery(String status, String type, String priority, Long iterationId) {
+    private LambdaQueryWrapper<RequirementEntity> buildQuery(String status, String type, String priority, String workflowType, Long iterationId) {
         LambdaQueryWrapper<RequirementEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.orderByDesc(RequirementEntity::getCreatedAt);
         if (status != null && !status.isBlank()) {
@@ -49,6 +49,9 @@ public class MybatisRequirementRepository implements RequirementRepository {
         }
         if (priority != null && !priority.isBlank()) {
             wrapper.eq(RequirementEntity::getPriority, priority);
+        }
+        if (workflowType != null && !workflowType.isBlank()) {
+            wrapper.eq(RequirementEntity::getWorkflowType, workflowType);
         }
         if (iterationId != null) {
             wrapper.eq(RequirementEntity::getIterationId, iterationId);
@@ -64,9 +67,13 @@ public class MybatisRequirementRepository implements RequirementRepository {
         requirement.setDescription(entity.getDescription());
         requirement.setType(entity.getType());
         requirement.setPriority(entity.getPriority());
+        requirement.setWorkflowType(entity.getWorkflowType() != null ? entity.getWorkflowType() : "standard_track");
         requirement.setStatus(entity.getStatus());
+        requirement.setSubStatus(entity.getSubStatus());
+        requirement.setAutoTransitionEnabled(entity.getAutoTransitionEnabled() != null ? entity.getAutoTransitionEnabled() : true);
         requirement.setIterationId(entity.getIterationId());
         requirement.setCreatorId(entity.getCreatorId());
+        requirement.setArchitectId(entity.getArchitectId());
         requirement.setProductManagerId(entity.getProductManagerId());
         requirement.setDevLeaderId(entity.getDevLeaderId());
         requirement.setTesterId(entity.getTesterId());
@@ -113,9 +120,13 @@ public class MybatisRequirementRepository implements RequirementRepository {
         entity.setDescription(requirement.getDescription());
         entity.setType(requirement.getType());
         entity.setPriority(requirement.getPriority());
+        entity.setWorkflowType(requirement.getWorkflowType() != null ? requirement.getWorkflowType() : "standard_track");
         entity.setStatus(requirement.getStatus());
+        entity.setSubStatus(requirement.getSubStatus());
+        entity.setAutoTransitionEnabled(requirement.getAutoTransitionEnabled() != null ? requirement.getAutoTransitionEnabled() : true);
         entity.setIterationId(requirement.getIterationId());
         entity.setCreatorId(requirement.getCreatorId());
+        entity.setArchitectId(requirement.getArchitectId());
         entity.setProductManagerId(requirement.getProductManagerId());
         entity.setDevLeaderId(requirement.getDevLeaderId());
         entity.setTesterId(requirement.getTesterId());

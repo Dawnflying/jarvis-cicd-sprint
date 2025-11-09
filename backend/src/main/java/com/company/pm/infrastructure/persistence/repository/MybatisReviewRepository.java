@@ -180,6 +180,26 @@ public class MybatisReviewRepository implements ReviewRepository {
             }
         } else {
             reviewMapper.updateById(entity);
+            // 更新参与者：先删除旧的，再添加新的
+            if (review.getParticipants() != null) {
+                // 删除旧的参与者
+                reviewParticipantMapper.delete(
+                    new LambdaQueryWrapper<ReviewParticipantEntity>()
+                        .eq(ReviewParticipantEntity::getReviewId, review.getId())
+                );
+                // 添加新的参与者
+                if (!review.getParticipants().isEmpty()) {
+                    for (ReviewParticipant participant : review.getParticipants()) {
+                        ReviewParticipantEntity participantEntity = new ReviewParticipantEntity();
+                        participantEntity.setReviewId(review.getId());
+                        participantEntity.setUserId(participant.getUserId());
+                        participantEntity.setRole(participant.getRole());
+                        participantEntity.setIsRequired(participant.getIsRequired());
+                        participantEntity.setCreatedAt(LocalDateTime.now());
+                        reviewParticipantMapper.insert(participantEntity);
+                    }
+                }
+            }
         }
         return review;
     }

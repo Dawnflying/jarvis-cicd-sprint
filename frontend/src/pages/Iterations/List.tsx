@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Card, Table, Tag, Space, Select, Typography, Button, Modal, Form, Input, DatePicker, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useNavigate } from 'react-router-dom';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 
 import { useIterationList } from '@/hooks/useIterations';
 import { iterationApi, CreateIterationRequest } from '@/api/iteration';
 import { Iteration } from '@/types/iteration';
+import { PaginatedData } from '@/types/common';
 import { formatDate } from '@/utils/format';
 
 const statusOptions = [
@@ -21,10 +23,12 @@ const statusOptions = [
 const IterationListPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<string | undefined>('active');
+  const [status, setStatus] = useState<string | undefined>(undefined);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form] = Form.useForm();
   const { data, isLoading } = useIterationList({ status, page: 1, size: 20 });
+  const paginatedData = data as PaginatedData<Iteration> | undefined;
 
   const handleCreate = async () => {
     try {
@@ -39,19 +43,55 @@ const IterationListPage = () => {
         description: values.description,
         goals: values.goals,
       };
-      await iterationApi.create(request);
-      message.success('创建成功');
+      if (editingId) {
+        await iterationApi.update(editingId, request);
+        message.success('更新成功');
+      } else {
+        await iterationApi.create(request);
+        message.success('创建成功');
+      }
       setIsModalOpen(false);
       form.resetFields();
+      setEditingId(null);
       queryClient.invalidateQueries({ queryKey: ['iterations'] });
     } catch (error: any) {
-      message.error(error.response?.data?.message || error.message || '创建失败');
+      message.error(error.response?.data?.message || error.message || editingId ? '更新失败' : '创建失败');
     }
+  };
+
+  const handleEdit = (record: Iteration) => {
+    setEditingId(record.id);
+    form.setFieldsValue({
+      iterationName: record.iterationName,
+      startDate: record.startDate ? dayjs(record.startDate) : null,
+      endDate: record.endDate ? dayjs(record.endDate) : null,
+      week1ReleaseDate: record.week1ReleaseDate ? dayjs(record.week1ReleaseDate) : null,
+      week2ReleaseDate: record.week2ReleaseDate ? dayjs(record.week2ReleaseDate) : null,
+      ownerId: record.owner?.id,
+      description: record.description,
+      goals: record.goals,
+    });
+    setIsModalOpen(true);
   };
 
   const columns: ColumnsType<Iteration> = useMemo(
     () => [
-      { title: '迭代名称', dataIndex: 'iterationName', key: 'iterationName' },
+      {
+        title: '迭代编号',
+        dataIndex: 'iterationNumber',
+        key: 'iterationNumber',
+        width: 160,
+      },
+      {
+        title: '迭代名称',
+        dataIndex: 'iterationName',
+        key: 'iterationName',
+        render: (value: string, record) => (
+          <Typography.Link onClick={() => navigate(`/iterations/${record.id}`)}>
+            {value}
+          </Typography.Link>
+        ),
+      },
       {
         title: '时间范围',
         key: 'dateRange',
@@ -99,11 +139,16 @@ const IterationListPage = () => {
         title: '操作',
         key: 'actions',
         render: (_, record) => (
-          <Typography.Link onClick={() => navigate(`/iterations/${record.id}`)}>查看详情</Typography.Link>
+          <Space>
+            <Typography.Link onClick={() => navigate(`/iterations/${record.id}`)}>查看详情</Typography.Link>
+            <Typography.Link onClick={() => handleEdit(record)}>
+              <EditOutlined /> 编辑
+            </Typography.Link>
+          </Space>
         ),
       },
     ],
-    [navigate],
+    [navigate, handleEdit],
   );
 
   return (
@@ -131,11 +176,11 @@ const IterationListPage = () => {
           rowKey="id"
           loading={isLoading}
           columns={columns}
-          dataSource={data?.items ?? []}
+          dataSource={paginatedData?.items ?? []}
           pagination={{
             current: 1,
-            pageSize: data?.pagination?.size ?? 20,
-            total: data?.pagination?.total ?? 0,
+            pageSize: paginatedData?.pagination?.size ?? 20,
+            total: paginatedData?.pagination?.total ?? 0,
             onChange: (page, size) => {
               // TODO: integrate pagination controls
               console.info('pagination change', page, size);
@@ -145,16 +190,27 @@ const IterationListPage = () => {
       </Card>
 
       <Modal
-        title="新建迭代"
+        title={editingId ? '编辑迭代' : '新建迭代'}
         open={isModalOpen}
         onOk={handleCreate}
         onCancel={() => {
           setIsModalOpen(false);
           form.resetFields();
+          setEditingId(null);
         }}
         width={600}
       >
         <Form form={form} layout="vertical">
+          {editingId && (
+            <Form.Item label="迭代编号">
+              <Input value={paginatedData?.items?.find((item) => item.id === editingId)?.iterationNumber} disabled />
+            </Form.Item>
+          )}
+          {!editingId && (
+            <Form.Item label="迭代编号">
+              <Input value="自动生成" disabled style={{ color: '#999' }} />
+            </Form.Item>
+          )}
           <Form.Item name="iterationName" label="迭代名称" rules={[{ required: true, message: '请输入迭代名称' }]}>
             <Input placeholder="请输入迭代名称" />
           </Form.Item>
