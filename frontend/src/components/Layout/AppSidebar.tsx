@@ -6,6 +6,7 @@ import {
   AuditOutlined,
   RocketOutlined,
   BarChartOutlined,
+  BgColorsOutlined,
 } from '@ant-design/icons';
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -24,6 +25,7 @@ const AppSidebar = () => {
       { key: '/reviews', icon: <AuditOutlined />, label: '评审管理' },
       { key: '/release', icon: <RocketOutlined />, label: '发布管理' },
       { key: '/statistics', icon: <BarChartOutlined />, label: '数据统计' },
+      { key: '/aichat', icon: <BgColorsOutlined />, label: 'AI 问答' },
     ],
     [],
   );

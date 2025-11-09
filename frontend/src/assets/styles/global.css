@@ -1,7 +1,14 @@
 :root {
   font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   color: rgba(0, 0, 0, 0.88);
-  background-color: #f5f6f8;
+  background-color: #f8f9fa;
+
+  /* 现代扁平化色系 */
+  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --light-bg: #f8f9fa;
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --border-color: #e8eaed;
 }
 
 html,
@@ -13,9 +20,101 @@ body,
 }
 
 body {
-  background-color: #f5f6f8;
+  background-color: #f8f9fa;
 }
 
 .ant-layout {
   min-height: 100vh;
+  background-color: #f8f9fa;
+}
+
+/* 现代化 Ant Design 组件样式 */
+.ant-card {
+  border-radius: 8px !important;
+  border: 1px solid #e8eaed !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+  transition: all 0.3s ease !important;
+}
+
+.ant-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
+  border-color: #667eea !important;
+}
+
+.ant-btn-primary {
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  transition: all 0.3s ease !important;
+}
+
+.ant-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4) !important;
+}
+
+.ant-btn-primary:active {
+  transform: translateY(0);
+}
+
+.ant-input,
+.ant-input-number,
+.ant-select-selector {
+  border-radius: 6px !important;
+  border: 1px solid #d9d9d9 !important;
+  transition: all 0.3s ease !important;
+}
+
+.ant-input:focus,
+.ant-input-number:focus,
+.ant-select-selector:focus {
+  border-color: #667eea !important;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1) !important;
+}
+
+.ant-input:hover,
+.ant-input-number:hover,
+.ant-select-selector:hover {
+  border-color: #667eea !important;
+}
+
+.ant-table {
+  border-radius: 8px !important;
+}
+
+.ant-table-thead > tr > th {
+  background-color: #f5f7fa !important;
+  border-bottom: 2px solid #e8eaed !important;
+}
+
+.ant-table-tbody > tr {
+  transition: all 0.3s ease !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background-color: #f8f9fa !important;
+}
+
+.ant-tag {
+  border-radius: 4px !important;
+  border: none !important;
+  font-weight: 500 !important;
+}
+
+.ant-modal-header {
+  border-bottom: 1px solid #e8eaed !important;
+  border-radius: 8px 8px 0 0 !important;
+}
+
+.ant-modal-content {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .ant-card {
+    border-radius: 6px !important;
+  }
 }

@@ -32,18 +32,78 @@ const DashboardPage = () => {
   return (
     <Row gutter={[16, 16]}>
       <Col span={8}>
-        <Card bordered={false}>
-          <Statistic title="进行中迭代" value={summary.totalIterations} />
+        <Card
+          bordered={false}
+          style={{
+            borderRadius: '12px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+            transition: 'all 0.3s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.boxShadow = '0 4px 16px rgba(102, 126, 234, 0.2)';
+            e.currentTarget.style.transform = 'translateY(-4px)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.06)';
+            e.currentTarget.style.transform = 'translateY(0)';
+          }}
+        >
+          <Statistic
+            title="进行中迭代"
+            value={summary.totalIterations}
+            prefix="📊"
+            valueStyle={{ color: '#667eea', fontSize: '28px', fontWeight: 600 }}
+          />
         </Card>
       </Col>
       <Col span={8}>
-        <Card bordered={false}>
-          <Statistic title="关联需求" value={summary.totalRequirements} />
+        <Card
+          bordered={false}
+          style={{
+            borderRadius: '12px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+            transition: 'all 0.3s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.boxShadow = '0 4px 16px rgba(102, 126, 234, 0.2)';
+            e.currentTarget.style.transform = 'translateY(-4px)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.06)';
+            e.currentTarget.style.transform = 'translateY(0)';
+          }}
+        >
+          <Statistic
+            title="关联需求"
+            value={summary.totalRequirements}
+            prefix="📝"
+            valueStyle={{ color: '#764ba2', fontSize: '28px', fontWeight: 600 }}
+          />
         </Card>
       </Col>
       <Col span={8}>
-        <Card bordered={false}>
-          <Statistic title="已发布需求" value={summary.completedRequirements} />
+        <Card
+          bordered={false}
+          style={{
+            borderRadius: '12px',
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)',
+            transition: 'all 0.3s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.boxShadow = '0 4px 16px rgba(102, 126, 234, 0.2)';
+            e.currentTarget.style.transform = 'translateY(-4px)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.06)';
+            e.currentTarget.style.transform = 'translateY(0)';
+          }}
+        >
+          <Statistic
+            title="已发布需求"
+            value={summary.completedRequirements}
+            prefix="✨"
+            valueStyle={{ color: '#f5576c', fontSize: '28px', fontWeight: 600 }}
+          />
         </Card>
       </Col>
 

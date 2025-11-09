@@ -10,6 +10,7 @@ import RequirementDetailPage from '@/pages/Requirements/Detail';
 import ReviewListPage from '@/pages/Reviews/List';
 import ReleaseListPage from '@/pages/Release/List';
 import StatisticsPage from '@/pages/Statistics';
+import AIChatPage from '@/pages/AIChat';
 import ProtectedRoute from '@/router/protected-route';
 
 function AppRouter() {
@@ -35,6 +36,7 @@ function AppRouter() {
         { path: 'reviews', element: <ReviewListPage /> },
         { path: 'release', element: <ReleaseListPage /> },
         { path: 'statistics', element: <StatisticsPage /> },
+        { path: 'aichat', element: <AIChatPage /> },
         { path: '*', element: <Navigate to="/dashboard" replace /> },
       ],
     },

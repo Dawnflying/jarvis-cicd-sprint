@@ -1,12 +1,19 @@
 .layoutRoot {
   min-height: 100vh;
+  background-color: #f8f9fa;
 }
 
 .content {
   margin: 16px;
   padding: 24px;
-  background: #fff;
+  background: #ffffff;
   border-radius: 12px;
   min-height: calc(100vh - 160px);
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e8eaed;
+  transition: all 0.3s ease;
+}
+
+.content:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 }
