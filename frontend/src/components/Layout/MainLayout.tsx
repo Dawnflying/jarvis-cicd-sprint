@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 
 import AppHeader from '@/components/Layout/AppHeader';
 import AppSidebar from '@/components/Layout/AppSidebar';
+import AiAssistant from '@/components/AiAssistant';
 import styles from './layout.module.css';
 
 const { Content } = Layout;
@@ -16,6 +17,7 @@ const MainLayout = () => (
         <Outlet />
       </Content>
     </Layout>
+    <AiAssistant />
   </Layout>
 );
 
