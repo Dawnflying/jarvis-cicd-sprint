@@ -87,6 +87,45 @@ public class ReviewController {
             .orElseGet(() -> Result.fail(3000, "创建失败"));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "更新评审", description = "更新评审信息")
+    public Result<ReviewDto> updateReview(@PathVariable Long id, @Valid @RequestBody UpdateReviewRequest request) {
+        LocalDateTime scheduledDateTime = request.getScheduledDate() != null 
+            ? request.getScheduledDate().atStartOfDay() 
+            : null;
+        
+        // 转换参与者请求
+        List<ReviewService.ParticipantRequest> participantRequests = null;
+        if (request.getParticipants() != null && !request.getParticipants().isEmpty()) {
+            participantRequests = request.getParticipants().stream()
+                .map(p -> {
+                    ReviewService.ParticipantRequest pr = new ReviewService.ParticipantRequest();
+                    pr.setUserId(p.getUserId());
+                    pr.setRole(p.getRole());
+                    pr.setIsRequired(p.getIsRequired());
+                    return pr;
+                })
+                .toList();
+        }
+        
+        Review review = reviewService.updateReview(
+            id,
+            request.getReviewType(),
+            request.getReviewName(),
+            request.getRelatedType(),
+            request.getRelatedId(),
+            request.getInitiatorId(),
+            scheduledDateTime,
+            request.getMeetingRoom(),
+            request.getMeetingUrl(),
+            participantRequests
+        );
+        
+        return reviewQueryService.getReviewDetail(review.getId())
+            .map(Result::success)
+            .orElseGet(() -> Result.fail(3000, "更新失败"));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "评审详情", description = "根据ID查询评审详情")
     public Result<ReviewDto> reviewDetail(@PathVariable Long id) {
@@ -98,6 +137,32 @@ public class ReviewController {
 
     @Data
     static class CreateReviewRequest {
+        @NotBlank(message = "评审类型不能为空")
+        private String reviewType;
+        
+        @NotBlank(message = "评审名称不能为空")
+        private String reviewName;
+        
+        @NotBlank(message = "关联类型不能为空")
+        private String relatedType;
+        
+        @NotNull(message = "关联ID不能为空")
+        private Long relatedId;
+        
+        private Long initiatorId;
+        
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        private LocalDate scheduledDate;
+        
+        private String meetingRoom;
+        
+        private String meetingUrl;
+        
+        private List<ParticipantRequest> participants;
+    }
+
+    @Data
+    static class UpdateReviewRequest {
         @NotBlank(message = "评审类型不能为空")
         private String reviewType;
         

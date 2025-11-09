@@ -58,6 +58,36 @@ public class NumberGeneratorService {
     }
 
     /**
+     * 生成研发子任务编号
+     * 格式: TASK-YYYYMMDD-XXX (例如: TASK-20250109-001)
+     */
+    @Transactional
+    public String generateTaskNumber() {
+        String prefix = "TASK-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
+        return generateNumber("task", prefix);
+    }
+
+    /**
+     * 生成工作任务编号
+     * 格式: WORKTASK-YYYYMMDD-XXX (例如: WORKTASK-20250109-001)
+     */
+    @Transactional
+    public String generateWorkTaskNumber() {
+        String prefix = "WORKTASK-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
+        return generateNumber("work_task", prefix);
+    }
+
+    /**
+     * 生成子任务编号
+     * 格式: SUBTASK-YYYYMMDD-XXX (例如: SUBTASK-20250109-001)
+     */
+    @Transactional
+    public String generateSubtaskNumber() {
+        String prefix = "SUBTASK-" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-";
+        return generateNumber("subtask", prefix);
+    }
+
+    /**
      * 生成编号的核心方法
      * 使用数据库序列表来保证唯一性和顺序性
      */

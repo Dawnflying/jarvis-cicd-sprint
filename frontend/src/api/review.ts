@@ -28,6 +28,8 @@ export interface CreateReviewRequest {
   }>;
 }
 
+export interface UpdateReviewRequest extends CreateReviewRequest {}
+
 export const reviewApi = {
   list(params: ReviewQuery) {
     return client.get<ApiResponse<PaginatedData<Review>>>('/reviews', {
@@ -36,6 +38,9 @@ export const reviewApi = {
   },
   create(data: CreateReviewRequest) {
     return client.post<ApiResponse<Review>>('/reviews', data);
+  },
+  update(id: number, data: UpdateReviewRequest) {
+    return client.put<ApiResponse<Review>>(`/reviews/${id}`, data);
   },
   detail(id: number) {
     return client.get<ApiResponse<Review>>(`/reviews/${id}`);

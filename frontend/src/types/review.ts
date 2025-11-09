@@ -29,7 +29,7 @@ export interface Review {
   reviewNumber: string;
   reviewType: ReviewType;
   reviewName: string;
-  relatedType: 'requirement' | 'design' | 'test_plan' | 'release_plan';
+  relatedType: 'requirement' | 'design' | 'test_plan' | 'release_plan' | 'development_task';
   relatedId: number;
   status: ReviewStatus;
   scheduledDate?: string;

@@ -42,6 +42,11 @@ DROP TABLE IF EXISTS `ui_designs`;
 DROP TABLE IF EXISTS `review_comments`;
 DROP TABLE IF EXISTS `review_participants`;
 DROP TABLE IF EXISTS `reviews`;
+DROP TABLE IF EXISTS `work_task_notifications`;
+DROP TABLE IF EXISTS `work_subtasks`;
+DROP TABLE IF EXISTS `work_task_dependencies`;
+DROP TABLE IF EXISTS `work_tasks`;
+DROP TABLE IF EXISTS `development_tasks`;
 DROP TABLE IF EXISTS `requirement_followers`;
 DROP TABLE IF EXISTS `requirement_comments`;
 DROP TABLE IF EXISTS `requirement_attachments`;
@@ -146,9 +151,12 @@ CREATE TABLE IF NOT EXISTS `requirements` (
     `description` TEXT COMMENT '描述',
     `type` VARCHAR(30) NOT NULL COMMENT '类型: feature/hotfix/small_feature',
     `priority` VARCHAR(10) DEFAULT 'P2' COMMENT '优先级',
+    `workflow_type` VARCHAR(20) DEFAULT 'standard_track' COMMENT '流程类型: fast_track-快速通道, standard_track-标准通道',
     `status` VARCHAR(50) DEFAULT 'draft' COMMENT '状态',
+    `sub_status` VARCHAR(50) COMMENT '子状态: 用于详细状态描述，如ui_designing, outline_designing等',
     `iteration_id` BIGINT COMMENT '迭代ID',
     `creator_id` BIGINT NOT NULL COMMENT '创建人ID',
+    `architect_id` BIGINT COMMENT '架构师ID',
     `product_manager_id` BIGINT COMMENT '产品经理ID',
     `dev_leader_id` BIGINT COMMENT '开发负责人ID',
     `tester_id` BIGINT COMMENT '测试负责人ID',
@@ -160,13 +168,16 @@ CREATE TABLE IF NOT EXISTS `requirements` (
     `technical_complexity` VARCHAR(20) COMMENT '技术复杂度',
     `tags` JSON COMMENT '标签',
     `parent_id` BIGINT COMMENT '父需求ID',
+    `auto_transition_enabled` TINYINT(1) DEFAULT 1 COMMENT '是否启用自动状态流转',
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX `idx_req_number` (`req_number`),
     INDEX `idx_status` (`status`),
+    INDEX `idx_workflow_type` (`workflow_type`),
     INDEX `idx_iteration_id` (`iteration_id`),
     INDEX `idx_type` (`type`),
     INDEX `idx_creator_id` (`creator_id`),
+    INDEX `idx_architect_id` (`architect_id`),
     INDEX `idx_product_manager_id` (`product_manager_id`),
     FULLTEXT INDEX `ft_title_description` (`title`, `description`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='需求表';
@@ -335,6 +346,126 @@ CREATE TABLE IF NOT EXISTS `technical_designs` (
     INDEX `idx_design_type` (`design_type`),
     INDEX `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='技术设计表';
+
+-- ==========================================
+-- 5.1 迭代工作任务流管理
+-- ==========================================
+
+-- 工作任务表
+CREATE TABLE IF NOT EXISTS `work_tasks` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `task_number` VARCHAR(50) NOT NULL UNIQUE COMMENT '任务编号',
+    `iteration_id` BIGINT NOT NULL COMMENT '迭代ID',
+    `task_type` VARCHAR(50) NOT NULL COMMENT '任务类型: interaction_review-交互评审, ui_review-UI评审, outline_design_review-概要设计评审, detailed_tech_review-详细技术评审, test_analysis_review-测试分析评审, development_task-开发任务, integration_task-联调任务, test_submission_task-提测任务, testing_task-测试任务, release_review_task-发布评审任务, release_task-发布任务',
+    `title` VARCHAR(500) NOT NULL COMMENT '任务标题',
+    `description` TEXT COMMENT '任务描述',
+    `status` VARCHAR(30) DEFAULT 'pending' COMMENT '状态: pending-待分配, assigned-已分配, in_progress-进行中, blocked-阻塞中, completed-已完成, cancelled-已取消',
+    `assignee_id` BIGINT COMMENT '执行人ID',
+    `planned_start_time` DATETIME COMMENT '计划开始时间',
+    `planned_end_time` DATETIME COMMENT '计划结束时间',
+    `actual_start_time` DATETIME COMMENT '实际开始时间',
+    `actual_end_time` DATETIME COMMENT '实际结束时间',
+    `estimated_duration` INT COMMENT '预估时长（小时）',
+    `priority` VARCHAR(10) DEFAULT 'P2' COMMENT '优先级',
+    `related_requirement_id` BIGINT COMMENT '关联的需求ID（可选）',
+    `related_review_id` BIGINT COMMENT '关联的评审ID（可选）',
+    `notification_sent` TINYINT(1) DEFAULT 0 COMMENT '是否已发送通知',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX `idx_task_number` (`task_number`),
+    INDEX `idx_iteration_id` (`iteration_id`),
+    INDEX `idx_task_type` (`task_type`),
+    INDEX `idx_status` (`status`),
+    INDEX `idx_assignee_id` (`assignee_id`),
+    INDEX `idx_planned_start_time` (`planned_start_time`),
+    INDEX `idx_planned_end_time` (`planned_end_time`),
+    INDEX `idx_related_requirement_id` (`related_requirement_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工作任务表';
+
+-- 任务依赖关系表
+CREATE TABLE IF NOT EXISTS `work_task_dependencies` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `task_id` BIGINT NOT NULL COMMENT '任务ID',
+    `depends_on_task_id` BIGINT NOT NULL COMMENT '依赖的任务ID',
+    `dependency_type` VARCHAR(20) DEFAULT 'finish_to_start' COMMENT '依赖类型: finish_to_start-完成到开始, start_to_start-开始到开始',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    UNIQUE KEY `uk_task_dependency` (`task_id`, `depends_on_task_id`),
+    INDEX `idx_task_id` (`task_id`),
+    INDEX `idx_depends_on_task_id` (`depends_on_task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务依赖关系表';
+
+-- 子任务表
+CREATE TABLE IF NOT EXISTS `work_subtasks` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `subtask_number` VARCHAR(50) NOT NULL UNIQUE COMMENT '子任务编号',
+    `work_task_id` BIGINT NOT NULL COMMENT '工作任务ID',
+    `title` VARCHAR(500) NOT NULL COMMENT '子任务标题',
+    `description` TEXT COMMENT '子任务描述',
+    `status` VARCHAR(30) DEFAULT 'pending' COMMENT '状态: pending-待分配, assigned-已分配, in_progress-进行中, completed-已完成, cancelled-已取消',
+    `assignee_id` BIGINT COMMENT '执行人ID',
+    `planned_start_time` DATETIME COMMENT '计划开始时间',
+    `planned_end_time` DATETIME COMMENT '计划结束时间',
+    `actual_start_time` DATETIME COMMENT '实际开始时间',
+    `actual_end_time` DATETIME COMMENT '实际结束时间',
+    `estimated_duration` INT COMMENT '预估时长（小时）',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX `idx_subtask_number` (`subtask_number`),
+    INDEX `idx_work_task_id` (`work_task_id`),
+    INDEX `idx_assignee_id` (`assignee_id`),
+    INDEX `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='子任务表';
+
+-- 任务通知记录表
+CREATE TABLE IF NOT EXISTS `work_task_notifications` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `work_task_id` BIGINT NOT NULL COMMENT '工作任务ID',
+    `notification_type` VARCHAR(30) NOT NULL COMMENT '通知类型: reminder-提醒, start-开始, overdue-逾期',
+    `notification_time` DATETIME NOT NULL COMMENT '通知时间',
+    `recipient_id` BIGINT NOT NULL COMMENT '接收人ID',
+    `sent` TINYINT(1) DEFAULT 0 COMMENT '是否已发送',
+    `sent_at` DATETIME COMMENT '发送时间',
+    `message` TEXT COMMENT '通知消息',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX `idx_work_task_id` (`work_task_id`),
+    INDEX `idx_recipient_id` (`recipient_id`),
+    INDEX `idx_notification_time` (`notification_time`),
+    INDEX `idx_sent` (`sent`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务通知记录表';
+
+-- ==========================================
+-- 5.2 研发子任务管理
+-- ==========================================
+
+-- 研发子任务表
+CREATE TABLE IF NOT EXISTS `development_tasks` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `task_number` VARCHAR(50) NOT NULL UNIQUE COMMENT '任务编号',
+    `requirement_id` BIGINT NOT NULL COMMENT '需求ID',
+    `title` VARCHAR(500) NOT NULL COMMENT '标题',
+    `description` TEXT COMMENT '描述',
+    `status` VARCHAR(30) DEFAULT 'pending' COMMENT '状态: pending-待分配, assigned-已分配, in_progress-进行中, testing-测试中, completed-已完成, closed-已关闭',
+    `priority` VARCHAR(10) DEFAULT 'P2' COMMENT '优先级',
+    `architect_id` BIGINT NOT NULL COMMENT '架构师ID（创建人）',
+    `assignee_id` BIGINT COMMENT '分配给研发经理或研发人员ID',
+    `assignee_type` VARCHAR(20) COMMENT '分配类型: dev_leader-研发经理, developer-研发人员',
+    `estimated_workload` DECIMAL(5,2) COMMENT '预估工作量（人天）',
+    `actual_workload` DECIMAL(5,2) COMMENT '实际工作量',
+    `technical_design_url` VARCHAR(500) COMMENT '技术设计文档链接',
+    `code_branch_id` BIGINT COMMENT '关联代码分支ID',
+    `review_id` BIGINT COMMENT '关联技术评审ID',
+    `start_date` DATE COMMENT '开始日期',
+    `end_date` DATE COMMENT '结束日期',
+    `completed_at` DATETIME COMMENT '完成时间',
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX `idx_task_number` (`task_number`),
+    INDEX `idx_requirement_id` (`requirement_id`),
+    INDEX `idx_architect_id` (`architect_id`),
+    INDEX `idx_assignee_id` (`assignee_id`),
+    INDEX `idx_status` (`status`),
+    INDEX `idx_review_id` (`review_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='研发子任务表';
 
 -- ==========================================
 -- 6. 测试管理
@@ -761,7 +892,7 @@ INSERT INTO `system_configs` (`config_key`, `config_value`, `config_type`, `desc
 
 -- 迭代需求统计视图
 CREATE OR REPLACE VIEW `v_iteration_requirement_stats` AS
-SELECT 
+SELECT
     i.id as iteration_id,
     i.iteration_number,
     i.iteration_name,
@@ -778,7 +909,7 @@ GROUP BY i.id, i.iteration_number, i.iteration_name;
 
 -- 发布计划统计视图
 CREATE OR REPLACE VIEW `v_release_plan_stats` AS
-SELECT 
+SELECT
     rp.id as release_plan_id,
     rp.release_number,
     rp.release_name,
@@ -793,7 +924,7 @@ GROUP BY rp.id, rp.release_number, rp.release_name, rp.release_type;
 
 -- Bug统计视图
 CREATE OR REPLACE VIEW `v_bug_stats` AS
-SELECT 
+SELECT
     r.id as requirement_id,
     r.req_number,
     r.title as requirement_title,

@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Optional;
 
 @Repository
@@ -37,14 +38,16 @@ public class MybatisIterationRepository implements IterationRepository {
         return Optional.ofNullable(iterationMapper.selectById(id)).map(entity -> {
             Iteration iteration = toDomain(entity);
             iteration.setRequirementIds(
-                requirementMapper.selectList(
-                        new LambdaQueryWrapper<RequirementEntity>()
-                            .eq(RequirementEntity::getIterationId, entity.getId())
-                            .select(RequirementEntity::getId)
-                    )
-                    .stream()
-                    .map(RequirementEntity::getId)
-                    .toList()
+                new ArrayList<>(
+                    requirementMapper.selectList(
+                            new LambdaQueryWrapper<RequirementEntity>()
+                                .eq(RequirementEntity::getIterationId, entity.getId())
+                                .select(RequirementEntity::getId)
+                        )
+                        .stream()
+                        .map(RequirementEntity::getId)
+                        .toList()
+                )
             );
             return iteration;
         });

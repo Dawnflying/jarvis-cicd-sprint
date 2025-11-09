@@ -25,8 +25,8 @@ public class RequirementService {
      * 创建需求
      */
     public Requirement createRequirement(String title, String description,
-                                         String type, String priority, Long iterationId,
-                                         Long creatorId, Long productManagerId, Long devLeaderId,
+                                         String type, String priority, String workflowType,
+                                         Long iterationId, Long creatorId, Long architectId, Long productManagerId, Long devLeaderId,
                                          Long testerId, BigDecimal estimatedWorkload, String prdUrl,
                                          String acceptanceCriteria, String businessValue,
                                          String technicalComplexity, Long parentId) {
@@ -41,9 +41,18 @@ public class RequirementService {
         requirement.setDescription(description);
         requirement.setType(type != null && !type.isBlank() ? type : "feature"); // 默认类型为feature
         requirement.setPriority(priority != null && !priority.isBlank() ? priority : "P2"); // 默认优先级为P2
+        
+        // 自动判断流程类型：如果没有指定，则根据类型和优先级自动判断
+        if (workflowType == null || workflowType.isBlank()) {
+            workflowType = determineWorkflowType(type, priority);
+        }
+        requirement.setWorkflowType(workflowType);
+        
         requirement.setStatus("draft");
+        requirement.setAutoTransitionEnabled(true); // 默认启用自动流转
         requirement.setIterationId(iterationId);
         requirement.setCreatorId(creatorId);
+        requirement.setArchitectId(architectId);
         requirement.setProductManagerId(productManagerId);
         requirement.setDevLeaderId(devLeaderId);
         requirement.setTesterId(testerId);
@@ -56,6 +65,68 @@ public class RequirementService {
         requirement.setCreatedAt(LocalDateTime.now());
         requirement.setUpdatedAt(LocalDateTime.now());
         
+        return requirementRepository.save(requirement);
+    }
+    
+    /**
+     * 根据需求类型和优先级自动判断流程类型
+     */
+    private String determineWorkflowType(String type, String priority) {
+        // 热修复、小功能、P0优先级的需求默认使用快速通道
+        if ("hotfix".equals(type) || "small_feature".equals(type) || "P0".equals(priority)) {
+            return "fast_track";
+        }
+        // 其他情况使用标准通道
+        return "standard_track";
+    }
+
+    /**
+     * 更新需求
+     */
+    public Requirement updateRequirement(Long id, String title, String description,
+                                        String type, String priority, String workflowType,
+                                        Long iterationId, Long architectId, Long productManagerId, Long devLeaderId,
+                                        Long testerId, BigDecimal estimatedWorkload, String prdUrl,
+                                        String acceptanceCriteria, String businessValue,
+                                        String technicalComplexity, Long parentId) {
+        Requirement requirement = requirementRepository.findById(id)
+            .orElseThrow(() -> new BusinessException(ResultCode.DATA_NOT_FOUND, "需求不存在"));
+        
+        requirement.setTitle(title);
+        requirement.setDescription(description);
+        if (type != null && !type.isBlank()) {
+            requirement.setType(type);
+        }
+        if (priority != null && !priority.isBlank()) {
+            requirement.setPriority(priority);
+        }
+        if (workflowType != null && !workflowType.isBlank()) {
+            requirement.setWorkflowType(workflowType);
+        }
+        requirement.setIterationId(iterationId);
+        requirement.setArchitectId(architectId);
+        requirement.setProductManagerId(productManagerId);
+        requirement.setDevLeaderId(devLeaderId);
+        requirement.setTesterId(testerId);
+        requirement.setEstimatedWorkload(estimatedWorkload);
+        requirement.setPrdUrl(prdUrl);
+        requirement.setAcceptanceCriteria(acceptanceCriteria);
+        requirement.setBusinessValue(businessValue);
+        requirement.setTechnicalComplexity(technicalComplexity);
+        requirement.setParentId(parentId);
+        requirement.setUpdatedAt(LocalDateTime.now());
+        
+        return requirementRepository.save(requirement);
+    }
+    
+    /**
+     * 更新需求状态
+     */
+    public Requirement updateStatus(Long id, String status, String subStatus, Long operatorId, String comment) {
+        Requirement requirement = requirementRepository.findById(id)
+            .orElseThrow(() -> new BusinessException(ResultCode.DATA_NOT_FOUND, "需求不存在"));
+        
+        requirement.updateStatus(status, subStatus, operatorId, comment);
         return requirementRepository.save(requirement);
     }
 }
